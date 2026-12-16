@@ -8,11 +8,11 @@
 // slots. So this is a latency flip, not an investment:
 //
 //   entry   age 0-1 slots, real reserve 12-30 SOL, spot <= 3.2x open,
-//           stake min(0.2 SOL, 99% of the 100bps-of-reserve order cap),
+//           stake min(0.12 SOL, 99% of the 100bps-of-reserve order cap),
 //           buy slippage cap 75 bps (a fill that ran away in the 2-slot
 //           latency is rejected for free instead of chased)
 //   pyramid one or two adds while the position is at/above breakeven,
-//           every >= 2 slots, total cost capped at 0.5 SOL: the order
+//           every >= 2 slots, total cost capped at 0.3 SOL: the order
 //           cap binds per order, so adds are how size is built
 //   exit    evaluated every batch, starting the batch the buy fills:
 //           take profit +50%, trailing arm +20% / giveback 10%, and a
@@ -24,10 +24,10 @@
 // Guardrail manager: the final window is 6 hours (~54k slots) and needs
 // >= 20 round trips of >= 0.01 SOL. Trade density varies a lot by hour,
 // so if the round-trip pace falls behind, progressively weaker opening
-// reserves (8 / 6 / 3 / 1.5 SOL) are taken at tiny stakes (<= 0.03 SOL)
+// reserves (8 / 6 / 3 / 1.5 SOL) are taken at tiny stakes (<= 0.015 SOL)
 // purely to bank round trips; the main signal always has priority and
 // filler stops once the pace is safe. Max drawdown stays tiny because
-// every stake is at most ~0.2 SOL of the 10 SOL bankroll, max 5 open.
+// every stake is at most ~0.12 SOL of the 10 SOL bankroll, max 5 open.
 //
 // Deterministic: no clock, no environment, no randomness; slot numbers
 // from the batch stream are the only time.
@@ -42,11 +42,11 @@ const AGE_MAX_SLOTS = 1;
 const RESERVE_MIN_SOL = 12;
 const RESERVE_MAX_SOL = 30;
 const PRICE_MULT_MAX = 3.2;
-const STAKE_SOL = 0.2;
+const STAKE_SOL = 0.12;
 const STAKE_MIN_SOL = 0.011;
 const BUY_SLIPPAGE_BPS = 75;
 // ---- pyramid adds ----
-const PYR_MAX_COST_SOL = 0.5;
+const PYR_MAX_COST_SOL = 0.3;
 const PYR_EVERY_SLOTS = 2;
 const PYR_MIN_MULT = 1.0;
 // ---- exits ----
@@ -189,10 +189,10 @@ function pyramidOrders(state: BotState, batch: Batch): OrderInput[] {
 // round trips (done + open) below which the tier is active, reserve
 // floor SOL, stake cap SOL]. Main-signal entries never use these.
 const FILLER_TIERS: Array<[number, number, number, number]> = [
-  [15000, 10, 8, 0.03],
-  [30000, 16, 6, 0.025],
-  [42000, 22, 3, 0.02],
-  [50000, 24, 1.5, 0.015],
+  [15000, 10, 8, 0.015],
+  [30000, 16, 6, 0.013],
+  [42000, 22, 3, 0.012],
+  [50000, 24, 1.5, 0.011],
 ];
 
 function fillerTier(
